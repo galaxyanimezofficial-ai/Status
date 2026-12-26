@@ -46,21 +46,28 @@ h1{font-size:clamp(1.3rem,5vw,1.9rem)}
 .card:hover{border-color:var(--c)}
 .pill{display:flex;align-items:center;gap:7px;border:0;padding:6px 12px;background:color-mix(in srgb,var(--c) 12%,#fff)}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
-/* signal cards */
-.card{display:block;position:relative;overflow:hidden;padding:18px 20px;border-radius:22px 6px 22px 6px;background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--c) 20%,transparent),transparent 55%),#fff}
-.card::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--c)}
-.top,.bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.top b{min-width:0;overflow-wrap:anywhere}
-.bottom{align-items:flex-end;margin-top:18px}
-.speed{font-size:2.1rem;font-weight:700;line-height:1;letter-spacing:-.03em}
-.speed small{font-size:.8rem;font-weight:500;color:var(--mute);margin-left:5px;letter-spacing:0}
-.signal{display:flex;align-items:flex-end;gap:4px}
-.signal i{width:6px;height:8px;border-radius:3px;background:var(--line)}
-.signal i:nth-child(2){height:14px}.signal i:nth-child(3){height:20px}.signal i:nth-child(4){height:26px}
-.signal i.on{background:var(--c)}
-.bottom small{color:var(--mute)}
 .maint{--c:#2878c8}
 @keyframes ring{from{opacity:.7}to{transform:scale(1.7);opacity:0}}
+/* tidy layout */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-size:15px;overflow-x:hidden}
+nav{gap:8px;padding:10px 16px}
+nav b{font-size:1rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav span{font-size:.7rem;padding:4px 8px;white-space:nowrap}
+main{width:100%;padding:16px 16px 40px}
+.hero{gap:16px;padding:20px 18px;border-radius:18px}
+.hero>:last-child{min-width:0}
+.orb{width:44px;height:44px;font-size:1.2rem}
+h1{font-size:1.25rem}.hero p{font-size:.8rem}
+h2{font-size:1.05rem;margin:26px 2px 10px}h2 small{font-size:.75rem}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;height:100%;min-height:76px;padding:14px 16px;border-radius:16px}
+.title{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.title b{display:block;font-size:.95rem}.where{font-size:.78rem;margin-top:2px}
+.pill{flex:none;white-space:nowrap;font-size:.72rem;padding:6px 10px}
+/* centred status panel */
+.hero{flex-direction:column;justify-content:center;text-align:center;gap:30px;padding:34px 18px 24px}
+.hero h1,.hero p{text-align:center}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #theme{font:inherit;font-size:1rem;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;padding:3px 10px;cursor:pointer}
 .where{display:block;color:var(--mute);font-size:.8rem;font-weight:400}
@@ -90,8 +97,7 @@ nav span{background:#17191e;color:#8dbdff}
   <div id="notice" hidden></div>
   <div class="hero" id="hero" role="status">
     <div class="orb" id="orb">…</div>
-    <h1 id="summary">Checking services…</h1>
-    <p id="time">Contacting websites and nodes</p>
+    <div><h1 id="summary">Checking services…</h1><p id="time">Contacting websites and nodes</p></div>
   </div>
   <section><h2>Websites <small id="websites-count"></small></h2><div class="grid" id="websites"></div></section>
   <section><h2>Nodes <small id="nodes-count"></small></h2><div class="grid" id="nodes"></div></section>
@@ -104,8 +110,8 @@ nav span{background:#17191e;color:#8dbdff}
 <script>
 // EDIT THESE
 const MAINTENANCE = ''; // message to show, or '' to hide
-const UNDER_MAINTENANCE = []; // exact names, e.g. ['Node 1', 'Main website']
-const LOCATIONS = { 'Node 1': '🇸🇬 Singapore', 'Node 2': '🇩🇪 Germany' }; // exact name: label
+const UNDER_MAINTENANCE = ['Google DNS Node']; // exact names, e.g. ['Node 1', 'Main website']
+const FLAGS = { 'Google Node': '🇸🇬', 'Google DNS Node': '🇩🇪' }; // exact name: flag
 const LINKS = { Website: '', Discord: '', Support: '' }; // full https:// links
 
 const $ = (id) => document.getElementById(id);
@@ -117,17 +123,9 @@ function draw(group, items) {
   $(group).replaceChildren(...items.map((item) => {
     const state = level(item);
     const card = el('div', 'card ' + state);
-    const top = el('div', 'top');
-    const title = el('b', '', item.name);
-    if (LOCATIONS[item.name]) title.append(el('span', 'where', LOCATIONS[item.name]));
-    top.append(title, el('span', 'pill', words[state]));
-    const signal = el('div', 'signal');
-    signal.title = 'Current response speed';
-    const strength = !item.up || state === 'maint' ? 0 : item.ms < 200 ? 4 : item.ms < 600 ? 3 : item.ms <= 1500 ? 2 : 1;
-    for (let i = 0; i < 4; i++) signal.append(el('i', i < strength ? 'on' : ''));
-    const bottom = el('div', 'bottom');
-    bottom.append(el('small', '', state === 'maint' ? 'Under maintenance' : state === 'up' ? 'Operational' : state === 'slow' ? 'Responding slowly' : 'Not responding'), signal);
-    card.append(top, bottom);
+    const title = el('div', 'title');
+    title.append(el('b', '', FLAGS[item.name] ? `${FLAGS[item.name]} ${item.name}` : item.name));
+    card.append(title, el('span', 'pill', words[state]));
     return card;
   }));
   $(group + '-count').textContent = `${items.filter((x) => ['up', 'slow'].includes(level(x))).length} of ${items.length} online`;
@@ -149,7 +147,7 @@ async function load() {
     $('orb').textContent = state === 'up' ? '✓' : '!';
     $('summary').textContent = down ? `${down} ${down === 1 ? 'service is' : 'services are'} offline` : state === 'slow' ? 'Some services are slow' : state === 'maint' ? 'Maintenance in progress' : 'All systems operational';
     document.title = (down ? `(${down} offline) ` : '') + 'BlizzByte Status';
-    $('time').textContent = `Last checked ${new Date(data.checked).toLocaleTimeString()}`;
+    $('time').textContent = `Last checked ${new Date(data.checked).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })}`;
   } catch {
     $('hero').className = 'hero';
     $('orb').textContent = '?';
