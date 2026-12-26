@@ -2,12 +2,12 @@ import net from 'node:net';
 
 // EDIT THESE. Node addresses stay private; visitors only see names and status.
 const websites = [
-  { name: 'Main website', url: 'https://example.com' },
-  { name: 'Client panel', url: 'https://example.org' },
+  { name: 'Google', url: 'https://www.google.com' },
+  { name: 'Google News', url: 'https://news.google.com' },
 ];
 const nodes = [
-  { name: 'Node 1', host: 'node1.example.com', port: 22 },
-  { name: 'Node 2', host: 'node2.example.com', port: 22 },
+  { name: 'Google Node', host: 'google.com', port: 443 },
+  { name: 'Google DNS Node', host: '8.8.8.8', port: 443 },
 ];
 
 async function checkSite({ name, url }) {
